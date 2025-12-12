@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use HERBench in your research, please cite it as below."
+title: "HERBench: A Benchmark for Multi-Evidence Integration in Video Question Answering"
+authors:
+  - family-names: "Ben-Ami"
+    given-names: "Dan"
+    email: danbenami3@gmail.com
+    equal-contrib: true
+  - family-names: "Serussi"
+    given-names: "Gabriele"
+    email: serussigabriele@gmail.com
+    equal-contrib: true
+  - family-names: "Cohen"
+    given-names: "Kobi"
+  - family-names: "Baskin"
+    given-names: "Chaim"
+type: dataset
+year: 2025
+keywords:
+  - video question answering
+  - multi-evidence reasoning
+  - benchmark
+  - vision-language models
+  - temporal reasoning
+license: MIT
+repository-code: "https://github.com/DanBenAmi/HERBench"
+abstract: "HERBench is a benchmark designed to evaluate how vision-language models integrate and reason over multiple pieces of evidence in videos. Unlike existing benchmarks that often allow questions to be answered from a single salient cue, HERBench enforces a High Evidential Requirement (ER): each question requires aggregating at least k ≥ 3 distinct, temporally separated visual cues. The benchmark contains 26,806 five-way multiple-choice questions across 12 compositional tasks with an average video length of 395 seconds."
+
