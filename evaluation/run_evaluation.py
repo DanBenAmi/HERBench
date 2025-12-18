@@ -291,11 +291,24 @@ def main(cfg: DictConfig):
             torch.cuda.manual_seed_all(cfg.evaluation.seed)
 
     # Load dataset
-    logger.info(f"Loading HERBench dataset from: {cfg.data.data_dir}")
-    dataset = HERBenchDataset(
-        data_dir=Path(cfg.data.data_dir),
-        tasks=cfg.data.tasks if cfg.data.tasks else None
-    )
+    if cfg.data.use_hf:
+        logger.info(f"Loading HERBench dataset from HuggingFace: {cfg.data.hf_dataset_name} (config: {cfg.data.hf_config})")
+        dataset = HERBenchDataset(
+            hf_dataset_name=cfg.data.hf_dataset_name,
+            hf_config=cfg.data.hf_config,
+            use_hf=True,
+            tasks=cfg.data.tasks if cfg.data.tasks else None,
+            videos_dir=Path(cfg.data.videos_dir) if cfg.data.videos_dir else None
+        )
+    else:
+        logger.info(f"Loading HERBench dataset from local files: {cfg.data.data_dir}")
+        dataset = HERBenchDataset(
+            data_dir=Path(cfg.data.data_dir),
+            annotation_file=cfg.data.annotation_file,
+            use_hf=False,
+            tasks=cfg.data.tasks if cfg.data.tasks else None,
+            videos_dir=Path(cfg.data.videos_dir) if cfg.data.videos_dir else None
+        )
 
     # Print dataset statistics
     task_stats = dataset.get_task_statistics()

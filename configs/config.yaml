@@ -8,7 +8,17 @@ defaults:
 
 # Data configuration
 data:
-  data_dir: "./data"  # Path to HERBench data directory (contains tasks/ and videos/)
+  # HuggingFace dataset (recommended)
+  use_hf: true  # Load from HuggingFace (set to false for local files)
+  hf_dataset_name: "DanBenAmi/HERBench"
+  hf_config: "full"  # Options: "full" (27,936 questions) or "lite" (~5,600 questions)
+
+  # Local data (only used if use_hf=false)
+  data_dir: "./data"  # Path to local data directory
+  annotation_file: null  # Path to annotation JSON file (e.g., "herbench_annotations.json")
+  videos_dir: null  # Path to videos directory (defaults to data_dir/videos)
+
+  # Filtering
   tasks: null  # List of task names to evaluate (null = all tasks)
 
 # Evaluation settings

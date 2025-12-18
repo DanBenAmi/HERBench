@@ -1,13 +1,13 @@
 """
 HERBench PyTorch Dataset implementation.
 
-Loads questions from task JSON files and provides them for evaluation.
+Loads questions from HuggingFace dataset or local JSON files for evaluation.
 """
 
 import json
 import logging
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Union
 import torch
 from torch.utils.data import Dataset
 
@@ -18,41 +18,127 @@ class HERBenchDataset(Dataset):
     """
     PyTorch Dataset for HERBench evaluation.
 
-    Loads all questions from task JSON files in the tasks directory.
+    Supports loading from:
+    1. HuggingFace dataset (recommended)
+    2. Local JSON annotation files
+    3. Legacy task JSON files in tasks/ directory
     """
 
     def __init__(
         self,
-        data_dir: Path,
+        data_dir: Optional[Path] = None,
+        annotation_file: Optional[str] = None,
+        hf_dataset_name: str = "DanBenAmi/HERBench",
+        hf_config: str = "full",
+        use_hf: bool = True,
         tasks: Optional[List[str]] = None,
+        videos_dir: Optional[Path] = None,
     ):
         """
         Initialize HERBench dataset.
 
         Args:
-            data_dir: Root directory containing 'tasks' and 'videos' subdirectories
-            tasks: List of task names to load (None = load all tasks)
+            data_dir: Root directory containing data files (for local loading)
+            annotation_file: Path to annotation JSON file (e.g., 'herbench_annotations.json' or 'herbench_annotations_lite.json')
+            hf_dataset_name: HuggingFace dataset name
+            hf_config: HuggingFace dataset config ('full' or 'lite')
+            use_hf: Whether to load from HuggingFace (recommended)
+            tasks: List of task names to filter (None = all tasks)
+            videos_dir: Directory containing video files (defaults to data_dir/videos)
         """
-        self.data_dir = Path(data_dir)
-        self.tasks_dir = self.data_dir / "tasks"
-        self.videos_dir = self.data_dir / "videos"
-
-        if not self.tasks_dir.exists():
-            raise ValueError(f"Tasks directory not found: {self.tasks_dir}")
-
-        if not self.videos_dir.exists():
-            logger.warning(f"Videos directory not found: {self.videos_dir}")
+        self.data_dir = Path(data_dir) if data_dir else None
+        self.videos_dir = Path(videos_dir) if videos_dir else (self.data_dir / "videos" if self.data_dir else Path("./videos"))
 
         # Load questions
-        self.questions = self._load_questions(tasks)
+        if use_hf:
+            self.questions = self._load_from_huggingface(hf_dataset_name, hf_config, tasks)
+        elif annotation_file:
+            self.questions = self._load_from_annotation_file(annotation_file, tasks)
+        else:
+            # Legacy: load from tasks directory
+            if not self.data_dir:
+                raise ValueError("data_dir must be provided when not using HuggingFace")
+            self.tasks_dir = self.data_dir / "tasks"
+            if not self.tasks_dir.exists():
+                raise ValueError(f"Tasks directory not found: {self.tasks_dir}")
+            self.questions = self._load_from_tasks_dir(tasks)
 
         logger.info(
-            f"Loaded {len(self.questions)} questions from {len(self._get_unique_tasks())} tasks"
+            f"Loaded {len(self.questions)} questions from {len(self._get_unique_tasks())} unique tasks"
         )
 
-    def _load_questions(self, task_filter: Optional[List[str]] = None) -> List[Dict]:
+    def _load_from_huggingface(self, dataset_name: str, config: str, task_filter: Optional[List[str]] = None) -> List[Dict]:
         """
-        Load questions from task JSON files.
+        Load questions from HuggingFace dataset.
+
+        Args:
+            dataset_name: HuggingFace dataset identifier
+            config: Dataset config ('full' or 'lite')
+            task_filter: List of task names to filter (None = all)
+
+        Returns:
+            List of question dictionaries
+        """
+        try:
+            from datasets import load_dataset
+
+            logger.info(f"Loading HERBench dataset from HuggingFace: {dataset_name} (config: {config})")
+            dataset = load_dataset(dataset_name, config, split="test")
+
+            questions = []
+            for item in dataset:
+                # Convert HF dataset item to standard format
+                q = dict(item)
+
+                # Normalize field names (HF uses 'choices' and 'answer', code expects these)
+                # No conversion needed, just filter if needed
+                if task_filter and q.get('task_type') not in task_filter:
+                    continue
+
+                questions.append(q)
+
+            logger.info(f"Loaded {len(questions)} questions from HuggingFace")
+            return questions
+
+        except ImportError:
+            raise ImportError("Please install datasets: pip install datasets")
+        except Exception as e:
+            raise RuntimeError(f"Error loading from HuggingFace: {e}")
+
+    def _load_from_annotation_file(self, annotation_file: str, task_filter: Optional[List[str]] = None) -> List[Dict]:
+        """
+        Load questions from a single JSON annotation file.
+
+        Args:
+            annotation_file: Path to annotation JSON file
+            task_filter: List of task names to filter (None = all)
+
+        Returns:
+            List of question dictionaries
+        """
+        annotation_path = Path(annotation_file)
+        if not annotation_path.is_absolute() and self.data_dir:
+            annotation_path = self.data_dir / annotation_file
+
+        try:
+            with open(annotation_path, 'r') as f:
+                all_questions = json.load(f)
+
+            # Filter by task if specified
+            if task_filter:
+                questions = [q for q in all_questions if q.get('task_type') in task_filter]
+            else:
+                questions = all_questions
+
+            logger.info(f"Loaded {len(questions)} questions from {annotation_path}")
+            return questions
+
+        except Exception as e:
+            raise RuntimeError(f"Error loading annotation file {annotation_path}: {e}")
+
+    def _load_from_tasks_dir(self, task_filter: Optional[List[str]] = None) -> List[Dict]:
+        """
+        Load questions from task JSON files (legacy format).
 
         Args:
             task_filter: List of task names to load (None = all)
@@ -128,11 +214,15 @@ class HERBenchDataset(Dataset):
         """
         q = self.questions[idx]
 
+        # Handle both HF format (choices/answer) and legacy format (candidates/answer_choice)
+        candidates = q.get('choices', q.get('candidates', []))
+        answer_choice = q.get('answer', q.get('answer_choice', 'A'))
+
         return {
             'question_id': q.get('question_id', f'Q{idx:04d}'),
             'question': q['question'],
-            'candidates': q['candidates'],
-            'answer_choice': q.get('answer_choice', 'A'),
+            'candidates': candidates,
+            'answer_choice': answer_choice,
             'answer_index': q.get('answer_index', 0),
             'answer_text': q.get('answer_text', ''),
             'video_path': q['video_path'],

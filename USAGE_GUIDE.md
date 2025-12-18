@@ -17,19 +17,25 @@ Complete guide for running evaluations and configuring HERBench.
 
 ## Quick Start
 
-### Installation (15 minutes)
+### Installation
 
 ```bash
-# Clone and setup
+# Clone repository
 git clone https://github.com/DanBenAmi/HERBench.git
 cd HERBench
+
+# Create environment
 python -m venv venv
-source venv/bin/activate
+source venv/bin/activate  # or `venv\Scripts\activate` on Windows
 pip install -r requirements.txt
 
-# Download data
-python scripts/download_data.py
+# Optional: Download data locally (evaluation uses HuggingFace by default)
+# The dataset is automatically loaded from https://huggingface.co/datasets/DanBenAmi/HERBench
+# Only download if you need local access to videos
+python scripts/download_data.py --output_dir ./HERBench
 ```
+
+**Note:** The evaluation code is pre-configured to load data from HuggingFace. Videos are streamed directly, so local download is optional.
 
 ### Basic Usage
 
