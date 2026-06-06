@@ -9,10 +9,20 @@
 [![Project Page](https://img.shields.io/badge/Project-Page-blue)](https://gabrieleserussi.github.io/HERBench/)
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 [![HF Dataset](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Dataset-yellow)](https://huggingface.co/datasets/DanBenAmi/HERBench)
+[![CVPR 2026](https://img.shields.io/badge/CVPR-2026-1f72b8.svg)](https://openaccess.thecvf.com/content/CVPR2026/html/Ami_HERBench_A_Benchmark_for_Multi-Evidence_Integration_in_Video_Question_Answering_CVPR_2026_paper.html)
 
 *A challenging benchmark for evaluating multi-evidence integration capabilities of vision-language models*
 
+**🎉 HERBench has been accepted to CVPR 2026!**
+
 </div>
+
+> **🆕 New: Lite-v2 (refined).** A refreshed Lite split is now available on
+> Hugging Face as the **`lite_v2`** config (1,971 questions / 68 videos), in which
+> 9 of the 12 tasks were regenerated and went through **additional manual
+> refinement** for higher quality. TSO, SVA, and RLPC are carried over unchanged
+> from `lite`. Load it with `load_dataset("DanBenAmi/HERBench", "lite_v2")`; the
+> original `lite` config remains available unchanged.
 
 ---
 
@@ -91,6 +101,10 @@ print(f"Total questions: {len(dataset_full['test'])}")
 # Load LITE version (5,960 questions)
 dataset_lite = load_dataset("DanBenAmi/HERBench", "lite")
 print(f"Lite questions: {len(dataset_lite['test'])}")
+
+# Load LITE-v2 (refined) - 1,971 questions, same 68 videos
+dataset_lite_v2 = load_dataset("DanBenAmi/HERBench", "lite_v2")
+print(f"Lite-v2 questions: {len(dataset_lite_v2['test'])}")
 
 # Access a sample
 sample = dataset_full['test'][0]
